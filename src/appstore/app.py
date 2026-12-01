@@ -1,5 +1,6 @@
 import base64
 import datetime
+import gzip
 import hashlib
 import hmac
 import json
@@ -42,6 +43,10 @@ from .wishlist_ratelimit import WishlistRateLimit
 
 app = Flask(__name__, static_url_path="/assets", static_folder="assets")
 
+# The dash page renders one <tr> per app (~2 MB of HTML); Jinja tag
+# newlines/indentation were pure dead weight in the output.
+app.jinja_options = {**app.jinja_options, "trim_blocks": True, "lstrip_blocks": True}
+
 MAIN_CI = "bookworm"
 
 try:
@@ -77,6 +82,29 @@ if app.config.get("DEBUG"):
 app.secret_key = config["COOKIE_SECRET"]
 
 babel = Babel(app, locale_selector=get_locale)
+
+
+@app.after_request
+def compress_response(response: Response) -> Response:
+    """Gzip responses in the app itself: nginx in front serves both pages
+    and /assets uncompressed, and the dash page is megabytes of markup."""
+    if (
+        response.status_code != 200
+        or "Content-Encoding" in response.headers
+        or "gzip" not in request.headers.get("Accept-Encoding", "")
+        or not (
+            response.mimetype.startswith("text/")
+            or response.mimetype in ("application/javascript", "image/svg+xml")
+        )
+    ):
+        return response
+    body = response.get_data()
+    if len(body) < 860:
+        return response
+    response.set_data(gzip.compress(body, 6))
+    response.headers["Content-Encoding"] = "gzip"
+    response.headers["Vary"] = "Accept-Encoding"
+    return response
 
 
 DATA_DIR = Path(config["DATA_DIR"])
@@ -529,6 +557,43 @@ def dash() -> Response:
     return render_template(
         "dash.html", data=data, stars=stars, last_data_update=get_dashboard_data.mtime
     )
+
+
+@app.route("/dash.json")
+def dash_json() -> dict:
+    """Machine-readable counterpart of /dash, for scripts and AI agents."""
+    return {
+        "last_data_update": get_dashboard_data.mtime,
+        "apps": get_dashboard_data(),
+    }
+
+
+@app.route("/llms.txt")
+def llms_txt() -> Response:
+    """llms.txt: a map of the site for LLM-based agents."""
+    root = request.host_url.rstrip("/")
+    body = f"""# YunoHost app store
+
+> Catalog of self-hostable apps for YunoHost servers, with quality
+> levels, CI test status and a community wishlist.
+
+## Pages
+
+- [App catalog]({root}/catalog): all packaged apps with quality level per Debian release
+- [Wishlist]({root}/wishlist): apps users want packaged
+- [Packaging dashboard]({root}/dash): CI levels, testing/autoupdate PRs, issues per repo
+- [Charts & history]({root}/charts): historical quality level evolution
+- [App detail]({root}/app/<app_id>): one app's description, screenshots and CI results
+
+## Machine-readable endpoints
+
+- [/dash.json]({root}/dash.json): full dashboard data (all apps, CI levels, PRs, issues)
+- [/popularity.json]({root}/popularity.json): GitHub star count per packaging repo
+- [/news.rss]({root}/news.rss): app store news feed
+
+App detail pages (`/app/<app_id>`) are plain server-rendered HTML.
+"""
+    return Response(body, mimetype="text/plain")
 
 
 @app.route("/charts")

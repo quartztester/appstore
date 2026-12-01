@@ -2,6 +2,7 @@
 {% block title %}
 {{ _("App packaging dashboard") }}
 {% endblock %}
+{% block description %}{{ _("Track CI test levels, testing and autoupdate pull requests, open issues and helper versions for every YunoHost app packaging repository.") }}{% endblock %}
 {% block main %}
 
 <div class="mx-auto w-full text-center px-4 py-8">
@@ -15,7 +16,7 @@
 
 <div class="text-center justify-center space-y-3 md:space-y-0 md:space-x-3 px-2 md:px-10 lg:px-20 flex flex-col flex-wrap md:flex-row pb-5">
     <div>
-        {{ _("Filter") }}
+        <label for="selectfilter">{{ _("Filter") }}</label>
         <select
           name="selectfilter"
           id="selectfilter"
@@ -34,7 +35,7 @@
         </select>
     </div>
     <div>
-        {{ _("Sort by") }}
+        <label for="selectsort">{{ _("Sort by") }}</label>
         <select
           name="selectsort"
           id="selectsort"
@@ -79,16 +80,17 @@
 
 
 <table id="appTable" class="mx-auto text-sm sm:text-base">
+    <caption class="sr-only">{{ _("Quality level and CI status per YunoHost app packaging repository. Columns: app name, catalog level, main CI level, Trixie CI level, testing pull request, autoupdate pull request, open issues, stars and deprecation flags.") }}</caption>
     <tr class="h-40 md:h-20">
-        <th class="max-w-24 md:max-w-32">{{ _("App") }}</th>
-        <th class="-rotate-90 md:-rotate-45 max-w-10 md:max-w-16 text-left text-nowrap">{{ _("Catalog") }}</th>
-        <th class="-rotate-90 md:-rotate-45 max-w-10 md:max-w-16 text-left text-nowrap">{{ _("Main CI") }}</th>
-        <!--<th class="-rotate-90 md:-rotate-45 max-w-10 md:max-w-16 text-left text-nowrap">{{ _("Bullseye CI") }}</th>-->
-        <th class="-rotate-90 md:-rotate-45 max-w-10 md:max-w-16 text-left text-nowrap">{{ _("Trixie CI") }}</th>
-        <th class="-rotate-90 md:-rotate-45 max-w-10 md:max-w-16 text-left text-nowrap">{{ _("Testing PR") }}</th>
-        <th class="-rotate-90 md:-rotate-45 max-w-10 md:max-w-16 text-left text-nowrap">{{ _("Autoupdate PR") }}</th>
-        <th class="-rotate-90 md:-rotate-45 max-w-10 md:max-w-16 text-left text-nowrap">{{ _("Issues") }}</th>
-        <th></th>
+        <th scope="col" class="max-w-24 md:max-w-32">{{ _("App") }}</th>
+        <th scope="col" class="-rotate-90 md:-rotate-45 max-w-10 md:max-w-16 text-left text-nowrap">{{ _("Catalog") }}</th>
+        <th scope="col" class="-rotate-90 md:-rotate-45 max-w-10 md:max-w-16 text-left text-nowrap">{{ _("Main CI") }}</th>
+        {#<th scope="col" class="-rotate-90 md:-rotate-45 max-w-10 md:max-w-16 text-left text-nowrap">{{ _("Bullseye CI") }}</th>#}
+        <th scope="col" class="-rotate-90 md:-rotate-45 max-w-10 md:max-w-16 text-left text-nowrap">{{ _("Trixie CI") }}</th>
+        <th scope="col" class="-rotate-90 md:-rotate-45 max-w-10 md:max-w-16 text-left text-nowrap">{{ _("Testing PR") }}</th>
+        <th scope="col" class="-rotate-90 md:-rotate-45 max-w-10 md:max-w-16 text-left text-nowrap">{{ _("Autoupdate PR") }}</th>
+        <th scope="col" class="-rotate-90 md:-rotate-45 max-w-10 md:max-w-16 text-left text-nowrap">{{ _("Issues") }}</th>
+        <th scope="col"><span class="sr-only">{{ _("Stars and deprecation flags") }}</span></th>
     </tr>
     {% for app, infos in data.items() %}
 
@@ -142,35 +144,35 @@
             <a href="{{ infos["url"] }}">{{ app }}</a>
         </td>
         <td class="font-bold text-center">
-            <a href="{{ url_for('app_info', app_id=app) }}">
+            <a href="{{ url_for('app_info', app_id=app) }}" aria-label="{{ _('%(app)s catalog page', app=app) }}">
                 {{ infos["public_level"] }}
                 {% if infos["public_level"] == "?" %}
                 {% elif infos["public_level"] == 0 %}
-                    <i class="fa fa-exclamation-circle text-red-500" title="{{ _("Broken") }}"></i>
+                    <i class="fa fa-exclamation-circle text-red-500" aria-hidden="true" title="{{ _("Broken") }}"></i>
                 {% elif infos["public_level"] <= 4 %}
-                    <i class="fa fa-exclamation-triangle text-amber-500" title="{{ _("Low quality") }}"></i>
+                    <i class="fa fa-exclamation-triangle text-amber-500" aria-hidden="true" title="{{ _("Low quality") }}"></i>
                 {% endif %}
             </a>
         </td>
         <td class="border-l-2 border-gray-100 text-center">
-            <a class="{% if infos["public_level"] == ci_results_main["level"] or ci_results_main["timestamp"] | days_ago > 30 %}opacity-50{% endif %}" href="https://ci-apps.yunohost.org/ci/apps/{{ app }}/">
+            <a class="{% if infos["public_level"] == ci_results_main["level"] or ci_results_main["timestamp"] | days_ago > 30 %}opacity-50{% endif %}" aria-label="{{ _('%(app)s main CI test results', app=app) }}" href="https://ci-apps.yunohost.org/ci/apps/{{ app }}/">
                 {% if infos["public_level"] == ci_results_main["level"] %}
                     =
                 {% else %}
                     {{ ci_results_main["level"] }}
                 {% endif %}
                 {% if ci_results_main["timestamp"] | days_ago > 30 %}
-                <i class="fa fa-hourglass-o" title="{{ _("Outdated test (%(days)s days ago)", days=ci_results_main["timestamp"] | days_ago) }}"></i>
+                <i class="fa fa-hourglass-o" aria-hidden="true" title="{{ _("Outdated test (%(days)s days ago)", days=ci_results_main["timestamp"] | days_ago) }}"></i>
                 {% endif %}
                 {% if infos["public_level"] == "?" %}
                 {% elif ci_results_main["level"] < infos["public_level"] and ci_results_main["level"] == 0 %}
-                    <i class="fa fa-exclamation-circle text-red-500" title="{{ _("Broken") }}"></i>
+                    <i class="fa fa-exclamation-circle text-red-500" aria-hidden="true" title="{{ _("Broken") }}"></i>
                 {% elif ci_results_main["level"] < infos["public_level"] and ci_results_main["level"] <= 4 %}
-                    <i class="fa fa-exclamation-triangle text-amber-500" title="{{ _("Low quality") }}"></i>
+                    <i class="fa fa-exclamation-triangle text-amber-500" aria-hidden="true" title="{{ _("Low quality") }}"></i>
                 {% endif %}
             </a>
         </td>
-        <!--
+        {#
         <td class="text-center">
             <a class="{% if ci_results_prev and ((infos["public_level"] == ci_results_prev["level"]) or (ci_results_prev["timestamp"] | days_ago) > 30) %}opacity-50{% endif %}" href="https://ci-apps-bullseye.yunohost.org/ci/apps/{{ app }}/">
                 {% if ci_results_prev %}
@@ -180,22 +182,22 @@
                         {{ ci_results_prev["level"] }}
                     {% endif %}
                     {% if ci_results_prev["timestamp"] | days_ago > 30 %}
-                    <i class="fa fa-hourglass-o" title="{{ _("Outdated test (%(days)s days ago)", days=ci_results_prev["timestamp"] | days_ago) }}"></i>
+                    <i class="fa fa-hourglass-o" aria-hidden="true" title="{{ _("Outdated test (%(days)s days ago)", days=ci_results_prev["timestamp"] | days_ago) }}"></i>
                     {% endif %}
                     {% if infos["public_level"] == "?" %}
                     {% elif ci_results_prev["level"] < infos["public_level"] and ci_results_prev["level"] == 0 %}
-                        <i class="fa fa-exclamation-circle text-red-500" title="{{ _("Broken") }}"></i>
+                        <i class="fa fa-exclamation-circle text-red-500" aria-hidden="true" title="{{ _("Broken") }}"></i>
                     {% elif ci_results_prev["level"] < infos["public_level"] and ci_results_prev["level"] <= 4 %}
-                        <i class="fa fa-exclamation-triangle text-amber-500" title="{{ _("Low quality") }}"></i>
+                        <i class="fa fa-exclamation-triangle text-amber-500" aria-hidden="true" title="{{ _("Low quality") }}"></i>
                     {% endif %}
                 {% else %}
                 ?
                 {% endif %}
             </a>
         </td>
-        -->
+        #}
         <td class="text-center">
-            <a class="{% if ci_results_next and ((infos["public_level"] == ci_results_next["level"]) or (ci_results_next["timestamp"] | days_ago) > 30) %}opacity-50{% endif %}" href="https://ci-apps-trixie.yunohost.org/ci/apps/{{ app }}/">
+            <a class="{% if ci_results_next and ((infos["public_level"] == ci_results_next["level"]) or (ci_results_next["timestamp"] | days_ago) > 30) %}opacity-50{% endif %}" aria-label="{{ _('%(app)s Trixie CI test results', app=app) }}" href="https://ci-apps-trixie.yunohost.org/ci/apps/{{ app }}/">
                 {% if ci_results_next %}
                     {% if infos["public_level"] == ci_results_next["level"] %}
                         =
@@ -203,13 +205,13 @@
                         {{ ci_results_next["level"] }}
                     {% endif %}
                     {% if ci_results_next["timestamp"] | days_ago > 30 %}
-                    <i class="fa fa-hourglass-o" title="{{ _("Outdated test (%(days)s days ago)", days=ci_results_next["timestamp"] | days_ago) }}"></i>
+                    <i class="fa fa-hourglass-o" aria-hidden="true" title="{{ _("Outdated test (%(days)s days ago)", days=ci_results_next["timestamp"] | days_ago) }}"></i>
                     {% endif %}
                     {% if infos["public_level"] == "?" %}
                     {% elif ci_results_next["level"] < infos["public_level"] and ci_results_next["level"] == 0 %}
-                        <i class="fa fa-exclamation-circle text-red-500" title="{{ _("Broken") }}"></i>
+                        <i class="fa fa-exclamation-circle text-red-500" aria-hidden="true" title="{{ _("Broken") }}"></i>
                     {% elif ci_results_next["level"] < infos["public_level"] and ci_results_next["level"] <= 4 %}
-                        <i class="fa fa-exclamation-triangle text-amber-500" title="{{ _("Low quality") }}"></i>
+                        <i class="fa fa-exclamation-triangle text-amber-500" aria-hidden="true" title="{{ _("Low quality") }}"></i>
                     {% endif %}
                 {% else %}
                 ?
@@ -218,30 +220,30 @@
         </td>
         <td class="border-l-2 border-gray-100 text-center">
             {% if "testing" in infos %}
-                <a href="{{ infos["testing"]["url"] }}">
-                    <i class="fa fa-flask"></i>
+                <a href="{{ infos["testing"]["url"] }}" aria-label="{{ _('%(app)s testing pull request', app=app) }}">
+                    <i class="fa fa-flask" aria-hidden="true"></i>
                     {% for s in infos["testing"]["statuses"] %}
                         {% if s["context"] == "ci-apps-dev" %}
-                            <i class="fa fa-{% if s["state"] == "success" %}check-circle text-green-600{% else %}times-circle text-red-500{% endif %}"></i>
+                            <i class="fa fa-{% if s["state"] == "success" %}check-circle text-green-600{% else %}times-circle text-red-500{% endif %}" aria-hidden="true"></i>
                         {% endif %}
                     {% endfor %}
                     {% if infos["testing"]["timestamp_updated"] | days_ago > 30 %}
-                        <i class="text-gray-500 fa fa-clock-o" title="{{ _("Inactive (%(days)s days ago)", days=infos["testing"]["timestamp_updated"] | days_ago) }}"></i>
+                        <i class="text-gray-500 fa fa-clock-o" aria-hidden="true" title="{{ _("Inactive (%(days)s days ago)", days=infos["testing"]["timestamp_updated"] | days_ago) }}"></i>
                     {% endif %}
                 </a>
             {% endif %}
         </td>
         <td class="border-r-2 border-gray-100 text-center">
             {% if "ci-auto-update" in infos %}
-                <a href="{{ infos["ci-auto-update"]["url"] }}">
-                    <i class="fa fa-arrow-up"></i>
+                <a href="{{ infos["ci-auto-update"]["url"] }}" aria-label="{{ _('%(app)s autoupdate pull request', app=app) }}">
+                    <i class="fa fa-arrow-up" aria-hidden="true"></i>
                     {% for s in infos["ci-auto-update"]["statuses"] %}
                         {% if s["context"] == "ci-apps-dev" %}
-                            <i class="fa fa-{% if s["state"] == "success" %}check-circle text-green-600{% else %}times-circle text-red-500{% endif %}"></i>
+                            <i class="fa fa-{% if s["state"] == "success" %}check-circle text-green-600{% else %}times-circle text-red-500{% endif %}" aria-hidden="true"></i>
                         {% endif %}
                     {% endfor %}
                     {% if infos["ci-auto-update"]["timestamp_updated"] | days_ago > 30 %}
-                        <i class="text-gray-500 fa fa-clock-o" title="{{ _("Inactive (%(days)s days ago)", days=infos["ci-auto-update"]["timestamp_updated"] | days_ago) }}"></i>
+                        <i class="text-gray-500 fa fa-clock-o" aria-hidden="true" title="{{ _("Inactive (%(days)s days ago)", days=infos["ci-auto-update"]["timestamp_updated"] | days_ago) }}"></i>
                     {% endif %}
                 </a>
             {% endif %}
@@ -260,16 +262,16 @@
                 </span>
             {% endif %}
             {% if "deprecated-software" in infos["antifeatures"] or "replaced-by-another-app" in infos["antifeatures"] %}
-                <span class="text-xs px-1 py-0"><i class="fa fa-flag-o"></i> {{ _("Deprecated") }}</span>
+                <span class="text-xs px-1 py-0"><i class="fa fa-flag-o" aria-hidden="true"></i> {{ _("Deprecated") }}</span>
             {% endif %}
             {% if "package-not-maintained" in infos["antifeatures"] %}
-                <span class="text-xs px-1 py-0"><i class="fa fa-flag-o"></i> {{ _("Not maintained") }}</span>
+                <span class="text-xs px-1 py-0"><i class="fa fa-flag-o" aria-hidden="true"></i> {{ _("Not maintained") }}</span>
             {% endif %}
-            <!--
+            {#
                 Maintainers
                 NB issues, PRs
                 Autoupdate enabled?
-            -->
+            #}
         </td>
     </tr>
     {% endfor %}
